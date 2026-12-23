@@ -1,0 +1,32 @@
+# Settings for the LOCAL Supabase stack (`npx supabase start`) used in development and CI.
+# The hosted project is configured in the dashboard; see docs/DEPLOYMENT.md.
+project_id = "project-memory"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://127.0.0.1:8787"
+enable_signup = true
+enable_anonymous_sign_ins = true
+
+[auth.rate_limit]
+anonymous_users = 1000
+sign_in_sign_ups = 1000
+
+[storage]
+file_size_limit = "15MiB"
+
+[analytics]
+enabled = false
+[studio]
+enabled = false
+[inbucket]
+enabled = false
+[edge_runtime]
+enabled = false
