@@ -26,6 +26,6 @@ Updated 23 December 2026. "Tested" means an automated test exists and passed.
 **Phase 4, quality and deployment**
 - [x] Scenarios A to H (tested)
 - [x] Documentation, CI and deployment workflow written
-- [ ] First CI run against the genuine Supabase services (so far the tests ran on the emulator, plus one policy check on native Postgres 16)
+- [x] First CI run against the genuine Supabase services (run in GitHub Actions on 2026-12-23: 76 database tests and 13 browser tests passed; the screenshot spec is skipped there, and the AI is the test double)
 - [ ] First deployment (needs Supabase and Cloudflare accounts, see DEPLOYMENT.md)
 - [ ] Test with a real group on real phones
