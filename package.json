@@ -57,5 +57,8 @@
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "nodemailer": "^11.1.0"
   }
 }

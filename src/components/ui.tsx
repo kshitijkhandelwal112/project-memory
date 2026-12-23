@@ -54,10 +54,13 @@ export function CopyButton({ text, label = 'Copy', look = 'plain' }: { text: str
 }
 
 // -------------------------------------------------------------------------- fields ---
-const fieldClass = 'w-full rounded-lg border border-[#a9b3c8] bg-paper px-3 py-2 placeholder:text-muted/70 focus-visible:border-pen focus-visible:outline-1 focus-visible:outline-offset-0'
-export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx(fieldClass, className)} />
-export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={4} {...p} className={cx(fieldClass, className)} />
-export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx(fieldClass, 'min-h-10', className)} />
+const fieldClass = 'rounded-lg border border-[#a9b3c8] bg-paper px-3 py-2 placeholder:text-muted/70 focus-visible:border-pen focus-visible:outline-1 focus-visible:outline-offset-0'
+export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx(fieldClass, 'w-full', className)} />
+export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={4} {...p} className={cx(fieldClass, 'w-full', className)} />
+/** "narrow" is only as wide as its text, for filters that stand next to each other. */
+export const Select = ({ className, narrow, ...p }: SelectHTMLAttributes<HTMLSelectElement> & { narrow?: boolean }) => (
+  <select {...p} className={cx(fieldClass, 'min-h-10 max-w-full', !narrow && 'w-full', className)} />
+)
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: (id: string) => ReactNode }) {
   const id = useId()

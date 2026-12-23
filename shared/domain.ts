@@ -14,6 +14,12 @@ export const MEMORY_CATEGORIES = {
 } as const
 export type MemoryCategory = keyof typeof MEMORY_CATEGORIES
 
+/** For one entry: "Add decision: ..." */
+export const MEMORY_ENTRY: Record<MemoryCategory, string> = {
+  objective: 'objective', scope: 'scope or constraint', decision: 'decision', technical: 'technical note', idea: 'idea',
+  completed: 'completed work', blocker: 'blocker', resource: 'resource', plan: 'future plan', question: 'open question',
+}
+
 export const POINT_TYPES = {
   decision: 'Confirmed decision',
   proposal: 'Proposal',

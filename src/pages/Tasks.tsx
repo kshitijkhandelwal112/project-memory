@@ -28,7 +28,7 @@ export function TasksPage() {
   return (
     <>
       <PageHeader title="Tasks" actions={<>
-        <Select aria-label="Whose tasks" className="w-auto" value={who} onChange={(e) => setWho(e.target.value)}>
+        <Select aria-label="Whose tasks" narrow value={who} onChange={(e) => setWho(e.target.value)}>
           <option value="">Everyone's tasks</option><option value={me.id}>My tasks</option><option value="none">Not assigned</option>
           {members.filter((m) => m.status === 'active' && m.id !== me.id).map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
         </Select>

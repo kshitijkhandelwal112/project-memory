@@ -180,8 +180,8 @@ function SourceHistory() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap gap-3">
-        <Select aria-label="Type" className="w-auto" value={kind} onChange={(e) => setKind(e.target.value as SourceKind)}><option value="">All types</option>{Object.entries(SOURCE_KINDS).map(([k, { label }]) => <option key={k} value={k}>{label}</option>)}</Select>
-        <Select aria-label="Contributor" className="w-auto" value={person} onChange={(e) => setPerson(e.target.value)}><option value="">Everyone</option>{contributors.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}</Select>
+        <Select aria-label="Type" narrow value={kind} onChange={(e) => setKind(e.target.value as SourceKind)}><option value="">All types</option>{Object.entries(SOURCE_KINDS).map(([k, { label }]) => <option key={k} value={k}>{label}</option>)}</Select>
+        <Select aria-label="Contributor" narrow value={person} onChange={(e) => setPerson(e.target.value)}><option value="">Everyone</option>{contributors.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}</Select>
       </div>
       {!visible.length && <Sheet><Empty title={sources.length ? 'Nothing matches' : 'No sources yet'}>Everything submitted on the Assistant or Files page is listed here.</Empty></Sheet>}
       {[...days].map(([date, list]) => (

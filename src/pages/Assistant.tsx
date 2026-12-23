@@ -160,12 +160,12 @@ function Composer({ answering, aiReady, onSaved }: { answering?: Proposal; aiRea
           ))}
         </ul>
       )}
-      <div className="grid gap-2 border-t p-3 sm:grid-cols-[1fr_auto_auto]">
-        <Input aria-label="Title" placeholder="Title (optional)" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
-        <Select aria-label="Type of material" className="sm:w-44" value={type} onChange={(e) => setKind(e.target.value as SourceKind)}>
+      <div className="grid grid-cols-2 gap-2 border-t p-3 sm:grid-cols-[1fr_11rem_11rem]">
+        <Input aria-label="Title" placeholder="Title (optional)" className="max-sm:col-span-2" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Select aria-label="Type of material" value={type} onChange={(e) => setKind(e.target.value as SourceKind)}>
           {Object.entries(SOURCE_KINDS).map(([v, { label }]) => <option key={v} value={v}>{label}</option>)}
         </Select>
-        <Select aria-label="Related section" className="sm:w-44" value={section} onChange={(e) => setSection(e.target.value as MemoryCategory)}>
+        <Select aria-label="Related section" value={section} onChange={(e) => setSection(e.target.value as MemoryCategory)}>
           <option value="">Any section</option>
           {Object.entries(MEMORY_CATEGORIES).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
         </Select>

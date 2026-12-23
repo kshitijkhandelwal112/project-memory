@@ -74,7 +74,7 @@ export function FilesPage() {
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap gap-3">
             <Input type="search" aria-label="Find a file" placeholder="Find by name or description" className="min-w-48 grow basis-48" value={text} onChange={(e) => setText(e.target.value)} />
-            <Select aria-label="Category" className="w-auto" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{Object.entries(CATEGORIES).map(([c, l]) => <option key={c} value={c}>{l}</option>)}</Select>
+            <Select aria-label="Category" narrow value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{Object.entries(CATEGORIES).map(([c, l]) => <option key={c} value={c}>{l}</option>)}</Select>
             {current && (isOwner || current.created_by === me.id) && <Menu label="Folder options" items={[{ label: 'Rename folder', onSelect: () => setOpen({ type: 'folder', folder: current }) }, { label: 'Delete folder', danger: true, onSelect: () => setOpen({ type: 'delete-folder', folder: current }) }]} />}
           </div>
           <Sheet>

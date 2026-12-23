@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { MEMORY_CATEGORIES } from '../../shared/domain'
+import { MEMORY_CATEGORIES, MEMORY_ENTRY } from '../../shared/domain'
 import { Badge, Button, ButtonLink, Dialog, Empty, Loading, Notice, PageHeader, Tabs } from '../components/ui'
 import { useToast } from '../components/toast'
 import { decideProposal, useAction, type Decision } from '../data/actions'
@@ -152,7 +152,7 @@ function Change({ change, edited, all, selected, onSelect, onEdit, onReject }: {
   const { data: roadmap } = useRoadmap()
   const payload = edited ?? change.payload
   const before = change.before
-  const what = { project: 'Project overview', memory: MEMORY_CATEGORIES[(payload.category ?? before?.category) as keyof typeof MEMORY_CATEGORIES], phase: 'Phase', milestone: 'Milestone', task: 'Task' }[entity(change)]
+  const what = { project: 'project', memory: MEMORY_ENTRY[(payload.category ?? before?.category) as keyof typeof MEMORY_ENTRY], phase: 'phase', milestone: 'milestone', task: 'task' }[entity(change)]
   const title = String(payload.title ?? before?.title ?? (entity(change) === 'project' ? 'Update the overview' : ''))
 
   const show = (field: string, value: unknown): string => {
