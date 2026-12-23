@@ -5,7 +5,7 @@
 
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { call, db, run } from '../lib/supabase'
+import { call, db, run, runAll } from '../lib/supabase'
 import type {
   Activity, AiSession, Folder, JoinRequest, Member, MemoryEntry, Milestone, Phase, Project, ProjectFile, Proposal, Revision, Source, SourceLink, Task,
 } from './types'
@@ -33,7 +33,7 @@ function useTopic<T>(topic: string, load: (project: string) => Promise<T>, ...mo
   return useQuery({ queryKey: key(project.id, topic, ...more), queryFn: () => load(project.id) })
 }
 const rows = <T>(table: string, columns: string, project: string, order: string, ascending = true) =>
-  run(db.from(table).select(columns).eq('project_id', project).order(order, { ascending })) as unknown as Promise<T[]>
+  runAll<T>((from, to) => db.from(table).select(columns).eq('project_id', project).order(order, { ascending }).order('id').range(from, to))
 
 export const useMembers = () =>
   useTopic('members', (p) => rows<Member>('project_members', 'id, user_id, display_name, role, status, joined_at', p, 'joined_at'))
@@ -45,7 +45,7 @@ export const useProjectKey = () =>
 export const useSources = () => useTopic('sources', (p) => rows<Source>('sources', 'id, contributor_id, kind, title, description, body, url, section, status, created_at', p, 'created_at', false))
 const FILE_COLUMNS = 'id, project_id, source_id, folder_id, uploaded_by, name, mime_type, size_bytes, storage_path, category, description, extraction_method, extraction_status, created_at'
 export const useFiles = () =>
-  useTopic('files', (p) => run(db.from('files').select(FILE_COLUMNS).eq('project_id', p).not('uploaded_at', 'is', null).order('created_at', { ascending: false })) as Promise<ProjectFile[]>)
+  useTopic('files', (p) => runAll<ProjectFile>((from, to) => db.from('files').select(FILE_COLUMNS).eq('project_id', p).not('uploaded_at', 'is', null).order('created_at', { ascending: false }).order('id').range(from, to)))
 export const useFileText = (id: string) =>
   useTopic('files', async () => (await run(db.from('files').select('extracted_text').eq('id', id).single())).extracted_text as string, 'text', id)
 export const useFolders = () => useTopic('files', (p) => rows<Folder>('folders', 'id, name, created_by', p, 'name'), 'folders')

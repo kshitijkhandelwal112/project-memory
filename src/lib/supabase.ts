@@ -27,6 +27,21 @@ export async function run<T>(query: PromiseLike<Result<T>>): Promise<NonNullable
   return data as NonNullable<T>
 }
 
+const PAGE = 1000
+/**
+ * Supabase returns at most 1000 rows per request and does not say when it cut
+ * something off. This asks for page after page until one is not full.
+ * The query needs a fixed order, otherwise pages could overlap.
+ */
+export async function runAll<T>(page: (from: number, to: number) => PromiseLike<Result<unknown>>): Promise<T[]> {
+  const all: T[] = []
+  for (let from = 0; ; from += PAGE) {
+    const rows = (await run(page(from, from + PAGE - 1))) as T[]
+    all.push(...rows)
+    if (rows.length < PAGE) return all
+  }
+}
+
 export function call<T = void>(name: string, args: object = {}): Promise<T> {
   return run(db.rpc(name, args)) as Promise<T>
 }

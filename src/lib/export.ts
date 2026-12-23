@@ -3,7 +3,7 @@
 import { MEMORY_CATEGORIES, type MemoryCategory } from '../../shared/domain'
 import type { Member, MemoryEntry, Milestone, Phase, Project, Source, SourceLink, Task } from '../data/types'
 import { day, moment } from './format'
-import { db, run } from './supabase'
+import { db, runAll } from './supabase'
 import { downloadFile } from './upload'
 
 const TABLES = [
@@ -14,17 +14,15 @@ const TABLES = [
 type Row = Record<string, unknown>
 export type Backup = { format: 'project-memory-backup'; version: 1; exported_at: string; project: Project } & Record<(typeof TABLES)[number], Row[]>
 
-const ORDER: Partial<Record<(typeof TABLES)[number], string>> = {
-  ai_session_sources: 'session_id', proposal_sources: 'proposal_id', milestone_assignees: 'milestone_id', milestone_dependencies: 'milestone_id',
+const ORDER: Partial<Record<(typeof TABLES)[number], [string, string]>> = {
+  ai_session_sources: ['session_id', 'source_id'], proposal_sources: ['proposal_id', 'source_id'],
+  milestone_assignees: ['milestone_id', 'member_id'], milestone_dependencies: ['milestone_id', 'depends_on_id'],
 }
-/** The API returns at most 1000 rows at a time, so large tables are read in pages. */
 async function readAll(table: (typeof TABLES)[number], project: string): Promise<Row[]> {
-  const all: Row[] = []
-  for (let from = 0; ; from += 1000) {
-    const page = (await run(db.from(table).select('*').eq('project_id', project).order(ORDER[table] ?? 'id').range(from, from + 999))) as Row[]
-    for (const { search: _search, ...row } of page) all.push(row) // "search" is an internal index column
-    if (page.length < 1000) return all
-  }
+  // Join tables have no id. Their two key columns together give a fixed order.
+  const [first, second] = ORDER[table] ?? ['id', 'id']
+  const rows = await runAll<Row>((from, to) => db.from(table).select('*').eq('project_id', project).order(first).order(second).range(from, to))
+  return rows.map(({ search: _search, ...row }) => row) // "search" is an internal index column
 }
 
 export async function loadBackup(project: Project): Promise<Backup> {
