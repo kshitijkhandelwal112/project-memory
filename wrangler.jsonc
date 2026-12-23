@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "project-memory",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // One deployment serves everything: the built web app from dist/, the API from worker/.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Cloudflare Workers AI. No API key needed: access comes from this binding.
+  "ai": { "binding": "AI" },
+  "vars": {
+    "AI_PROVIDER": "workers-ai",
+    "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it"
+    // SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are passed at deploy time (see .github/workflows/deploy.yml)
+  },
+  // Keeps the two values above when you set them in the Cloudflare dashboard instead.
+  "keep_vars": true,
+  "observability": { "enabled": false }
+}
