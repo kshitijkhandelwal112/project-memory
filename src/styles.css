@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+/* Ink on paper, a ballpoint blue for actions, and one highlighter.
+   The highlighter marks what matters: evidence, "you are here", and today. */
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+
+  --color-canvas: #f2f4f8;
+  --color-paper: #ffffff;
+  --color-ink: #17213a;
+  --color-muted: #566079;
+  --color-line: #d9dfea;
+  --color-pen: #2f4bc8;
+  --color-pen-dark: #2239a3;
+  --color-pen-soft: #e9edfb;
+  --color-marker: #ffe34d;
+  --color-marker-soft: #fff6c4;
+  --color-good: #1a7350;
+  --color-good-soft: #e0f2ea;
+  --color-late: #b52f25;
+  --color-late-soft: #fbe7e5;
+}
+
+@layer base {
+  * { border-color: var(--color-line); }
+  html { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
+  body { min-height: 100dvh; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 650; line-height: 1.15; letter-spacing: -0.012em; text-wrap: balance; }
+  button, summary, label:has(input[type='checkbox']), select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-pen); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--color-marker); }
+  mark { background: linear-gradient(transparent 8%, var(--color-marker) 8% 92%, transparent 92%); color: inherit; padding: 0 0.15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+}
+
+@layer utilities {
+  /* Text people wrote: keep their line breaks, never overflow. */
+  .prose-plain { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* The landing page's one animation: the marker being drawn, once. */
+@keyframes swipe { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+.swipe {
+  background: linear-gradient(var(--color-marker), var(--color-marker)) no-repeat;
+  background-size: 100% 100%;
+  animation: swipe 0.5s ease-out backwards;
+}
+@keyframes appear { from { opacity: 0; } }
+.appear { animation: appear 0.4s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

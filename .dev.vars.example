@@ -1,0 +1,9 @@
+# Copy to ".dev.vars" for `npm run dev:worker`. Used only by the local Worker.
+SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_REPLACE_ME
+
+# Optional: use another AI server instead of Cloudflare Workers AI, e.g. Ollama:
+# AI_PROVIDER=openai-compatible
+# AI_BASE_URL=http://localhost:11434/v1
+# AI_MODEL=gemma3:12b
+# AI_API_KEY=only-if-your-server-needs-one

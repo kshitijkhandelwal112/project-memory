@@ -1,0 +1,8 @@
+// The same Worker as in production, but pointed at the local backend and the AI test double.
+{
+  "name": "project-memory-test",
+  "main": "../../worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../../dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "vars": { "AI_PROVIDER": "openai-compatible", "AI_BASE_URL": "http://127.0.0.1:4010/v1", "AI_MODEL": "test-double" }
+}
