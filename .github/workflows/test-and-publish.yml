@@ -1,0 +1,52 @@
+name: Test and publish
+
+on:
+  push:
+    branches: [personal-mvp]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  test:
+    name: Lint, types, unit and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e # builds the app first
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+
+  # Off until you set the repository variable PUBLISH_PAGES to "true". See the README.
+  publish:
+    name: Publish to GitHub Pages
+    needs: test
+    if: vars.PUBLISH_PAGES == 'true' && github.ref == 'refs/heads/personal-mvp' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4

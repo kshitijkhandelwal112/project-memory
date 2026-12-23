@@ -5,6 +5,7 @@ import * as RadixMenu from '@radix-ui/react-dropdown-menu'
 import { Check, Copy, LoaderCircle, MoreHorizontal, X } from 'lucide-react'
 import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { Link, type LinkProps } from 'react-router'
+import { useToast } from './toast'
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
 
@@ -39,11 +40,16 @@ export function IconButton({ label, children, ...rest }: ButtonHTMLAttributes<HT
     </button>
   )
 }
-export function CopyButton({ text, label = 'Copy', look = 'plain' }: { text: string; label?: string; look?: Look }) {
+export function CopyButton({ text, label = 'Copy', look = 'plain', small = true }: { text: string; label?: string; look?: Look; small?: boolean }) {
   const [copied, setCopied] = useState(false)
+  const toast = useToast()
   return (
-    <Button look={look} small onClick={async () => {
-      await navigator.clipboard.writeText(text)
+    <Button look={look} small={small} onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(text)
+      } catch {
+        return toast('The browser did not allow copying. Select the text and copy it yourself.', 'error')
+      }
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
     }}>
@@ -74,12 +80,12 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 
 // ------------------------------------------------------------------ dialog and menu ---
-export function Dialog({ title, open, onClose, children, wide }: { title: string; open: boolean; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide, form }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; /** Holds typed text: a click next to it must not throw that away. */ form?: boolean }) {
   return (
-    <RadixDialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
+    <RadixDialog.Root open onOpenChange={(o) => !o && onClose()}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-ink/45" />
-        <RadixDialog.Content aria-describedby={undefined}
+        <RadixDialog.Content aria-describedby={undefined} onInteractOutside={(e) => form && e.preventDefault()}
           className={cx('fixed z-50 flex flex-col bg-paper max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[92dvh] max-sm:rounded-t-2xl',
             'sm:top-1/2 sm:left-1/2 sm:max-h-[88dvh] sm:w-[calc(100vw-3rem)] sm:-translate-1/2 sm:rounded-2xl', wide ? 'sm:max-w-4xl' : 'sm:max-w-xl')}>
           <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-3">
@@ -115,13 +121,13 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
 }
 
 /** Asks before something that cannot be undone. */
-export function Confirm({ title, children, action, onConfirm, onClose, busy }: { title: string; children: ReactNode; action: string; onConfirm: () => void; onClose: () => void; busy?: boolean }) {
+export function Confirm({ title, children, action, keep = 'Keep it', onConfirm, onClose, busy }: { title: string; children: ReactNode; action: string; keep?: string; onConfirm: () => void; onClose: () => void; busy?: boolean }) {
   return (
-    <Dialog open title={title} onClose={onClose}>
+    <Dialog title={title} onClose={onClose}>
       <div className="space-y-5">
         <div className="space-y-2 text-muted">{children}</div>
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>Keep it</Button>
+          <Button onClick={onClose}>{keep}</Button>
           <Button look="danger" busy={busy} onClick={onConfirm}>{action}</Button>
         </div>
       </div>
@@ -179,7 +185,7 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
 
 export function Tabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: [T, string][]; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-ink/6 p-1">
+    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg bg-ink/6 p-1">
       {options.map(([v, text]) => (
         <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}
           className={cx('rounded-md px-3 py-1 text-[0.9375rem] font-semibold whitespace-nowrap', v === value ? 'bg-paper' : 'text-muted hover:text-ink')}>

@@ -5,5 +5,5 @@
     "noUnusedLocals": true, "noUnusedParameters": true, "erasableSyntaxOnly": false,
     "tsBuildInfoFile": "node_modules/.cache/app.tsbuildinfo"
   },
-  "include": ["src", "shared"]
+  "include": ["src"]
 }

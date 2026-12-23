@@ -1,75 +1,64 @@
-# Architecture
+# How it is built
 
-Read this once and the code should hold no surprises. It assumes you know some React and SQL.
+React and TypeScript, built by Vite into static files. There is no server.
 
-## The parts
+```mermaid
+flowchart LR
+  Pages["pages/ and features/<br/>what you see"] -->|useProject| Hooks["data/hooks.tsx<br/>loads a project, reloads after changes"]
+  Pages -->|saveRecord, saveEntry...| Actions["data/actions.ts<br/>every write"]
+  Hooks --> Store
+  Actions --> Store["data/store.ts<br/>the storage interface"]
+  Store --> IDB[("data/indexeddb.ts<br/>IndexedDB")]
+  Pages --> Claude["claude/<br/>prompt.ts, answer.ts"]
+  Pages --> Backup["backup/<br/>ZIP and Markdown"]
+```
 
-| Part | What it is | Why this one |
-| --- | --- | --- |
-| Web app | React 19, TypeScript, Vite, Tailwind, React Query | Widely used and well documented |
-| Database, sessions, files, live updates | [Supabase](https://supabase.com) (Postgres) | One service covers four needs, and its row level security is what makes shared hosting of private projects safe |
-| AI routes and web hosting | One [Cloudflare Worker](https://developers.cloudflare.com/workers/) | Serves the static site and the API from one address, so there is one deployment and no cross-origin setup |
-| Model | Workers AI, `@cf/google/gemma-4-26b-a4b-it` | See "Choosing the model" below |
+## Where to start reading
 
-There is **one** database for all projects. A project is a row, not a server.
+Follow one discussion through the app:
 
-## The one idea to understand: the database is the guard
+1. **`features/entries.tsx`, `EntryDialog`**: you type a summary and add a screenshot.
+2. **`data/actions.ts`, `saveEntry`**: reads the file's bytes, looks for text in it, and builds a list of changes.
+3. **`data/indexeddb.ts`, `commit`**: writes the entry, the file record and the bytes in one transaction.
+4. **`data/hooks.tsx`, `useStored`**: hears that something changed, reloads the project, and React redraws the page.
+5. **`claude/prompt.ts`, `buildPrompt`**: turns the project and the discussion into text for Claude.
+6. **`claude/answer.ts`**: `interpret` turns the answer into suggestions, `toChanges` turns the ones you chose into changes for step 3.
 
-The browser talks to Postgres directly (through Supabase's API). That sounds dangerous, and would be, if the rules lived in the React code. They live in the database:
+## The database
 
-1. **Who is asking?** Each browser has an anonymous session. Supabase signs a token with a user id in it, and inside Postgres `auth.uid()` returns that id.
-2. **Which rows?** Every table has a policy: only rows whose `project_id` is in `private.my_projects()`, the projects where this user is an *active member*. To anyone else the rows do not exist.
-3. **Which columns?** `GRANT`s are per column. No one may update `tasks.project_id` or `sources.body`, whatever code they run.
-4. **Can records point across projects?** No. Foreign keys contain the project id: `foreign key (milestone_id, project_id) references milestones (id, project_id)`.
-5. **Delicate actions** (admitting, removing, approving) have no write access at all, only functions that check the caller first.
+IndexedDB holds *object stores*, which are like tables of JavaScript objects.
 
-The migrations in `supabase/migrations` are written to be read in order: schema, security, triggers, functions, proposals, storage.
+| Store | Contents |
+| --- | --- |
+| `projects` | name, description, context, time of the last change and the last backup |
+| `entries` | memory: category, title, text, date, source, attached files |
+| `files` | name, type, size, description, text found inside |
+| `bytes` | the original contents of the files |
+| `phases`, `milestones`, `tasks` | the plan |
 
-## Following one discussion through the system
+All types are in `data/types.ts`. Three decisions are worth understanding:
 
-1. **Attach a screenshot.** `src/lib/extract.ts` reads its text *in the browser* (Tesseract). The person can correct it.
-2. **Save.** `src/lib/upload.ts` creates a `sources` row, then for each file: a `files` row (the database checks the storage quota and fixes the path), the upload to the private bucket, and `finish_upload()`, which verifies that the bytes arrived.
-3. **Ask AI.** The browser sends *ids*, not content, to `POST /api/ai` with its session token.
-4. **Open a session.** `worker/index.ts` calls `begin_ai_session()`. That checks membership and the daily limits. If it refuses, the model is never called.
-5. **Collect context.** `worker/ai/context.ts` loads the submitted sources and a compact version of the project, using the member's token, so it can only load what that member may see. Records get short labels such as `M3` or `T1`.
-6. **Ask the model** through the provider interface.
-7. **Distrust the answer.** `worker/ai/interpret.ts` checks each suggestion: labels must exist, dates must be real, assignees must be members, and quotes must really occur in the material. Bad items are dropped; a "decision" without a matching quote is flagged and not preselected.
-8. **Store a proposal.** `complete_ai_session()` saves it. Nothing in the project has changed.
-9. **Decide.** The owner calls `decide_proposal()`. In one transaction it applies the approved changes, links them to their sources, and records who decided and what was edited. If a target was changed after the suggestion was made, it asks first.
-10. **Everyone sees it.** Triggers write the activity feed and a "pulse".
+- **Bytes are separate from file records.** Opening a project loads all its records into memory, which is quick because they are only text. A file's contents are read when you open it.
+- **Related changes share one transaction.** An entry and its files are saved together or not at all. Without this, a full disk could leave an entry that points to a file that was never stored. The browser test "a full disk" checks it with a real storage limit.
+- **Links are ids.** `task.source_ids` lists the entries a task is based on. `deleteRecord` removes the id everywhere when an entry is deleted, so no link leads nowhere.
 
-## Live updates
+## The Claude workflow
 
-Triggers insert a row like `(project, 'tasks')` into `project_pulses`. Browsers subscribe to that table only, and refetch the named topic. The benefits: deletions work, no project content travels over the realtime channel, and there is one subscription per tab. If the connection drops, the app checks every minute.
+A prompt must let Claude refer to existing records. Each gets a short code made of a letter and the start of its id, such as `L-3fa91c`. Claude repeats the code, and `answer.ts` finds the record again. Because the code comes from the id, an old answer still works days later, and no list of codes has to be stored.
 
-## Two people editing the same thing
+An answer is text from outside, so nothing in it is trusted. Broken items are dropped one at a time, dates must exist, codes must match exactly one record, and quotes are searched for in the material. `tests/unit/answer.test.ts` reads like a list of these rules.
 
-Every editable record has a `version` that a trigger increases. The app saves with "update ... where version = the one I opened". If someone was faster, zero rows match and the app says so, keeping the typed text.
+## Backup
 
-## The AI provider layer
+`backup/backup.ts` has two functions that know nothing about the database: `pack` turns a project into a ZIP, `unpack` turns a ZIP into a project. `unpack` checks every record against a schema (written with Zod) and every file against its SHA-256 fingerprint, then gives everything new ids. New ids are why restoring can never overwrite an existing project.
 
-`worker/ai/provider.ts` defines the interface: `generate()` and `cost()`. There are two implementations:
+## Offline
 
-- `workers-ai.ts`: Cloudflare's binding, no API key
-- `openai-compatible.ts`: any server with the OpenAI chat format, for example a local Ollama, or Gemini's compatibility endpoint
+`sw.js` is a *service worker*, a script the browser runs between the page and the network. On the first visit it stores a copy of the app's files. Later it answers from that copy. The page itself is fetched from the server when possible, so updates arrive. Your projects have nothing to do with it; they are in IndexedDB.
 
-Switching is configuration (`AI_PROVIDER`, `AI_MODEL`, ...). To add Claude's API, write a class with those two methods and add it to `createProvider()`.
+## Adding the postponed features later
 
-### Choosing the model
-
-Checked on 23 December 2026 in Cloudflare's [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [limits](https://developers.cloudflare.com/workers-ai/platform/limits/), [errors](https://developers.cloudflare.com/workers-ai/platform/errors/) and [data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/) pages:
-
-- The free allowance is **10,000 neurons per day** for the whole account, reset at 00:00 UTC. On the Workers *Free* plan, further requests fail; they are not billed.
-- Some models need a paid plan. Gemma 4 26B is not marked as one of them.
-- It costs 9,091 neurons per million input tokens and 27,273 per million output tokens. A typical request here (about 6,000 in, 1,200 out) is about 90 neurons, so roughly 80 to 120 requests a day. This is an estimate; `ai_sessions.neurons` records what each request cost.
-- It accepts images, has a 256,000-token context, and is under the Apache 2.0 licence.
-- Cloudflare says it does not train on this content, and does not keep it after answering a standard request.
-
-The Worker asks for JSON in the prompt instead of using Workers AI's JSON mode, because this model is not on that feature's list of supported models. A malformed answer gets one repair attempt.
-
-## Differences from the original plan
-
-- **Cloudflare Worker with static assets instead of Cloudflare Pages.** One deployment instead of two.
-- **No separate `decisions` table.** A decision is a memory entry with a date and a "replaces" link. It gets history, sources and search like everything else.
-- **Approval records** are the decided rows of `proposal_changes` (who, when, original and edited values).
-- **Device codes** were added. Without accounts, an owner who loses their browser would lose the project for good.
+- **Cloud storage or sync:** implement the `Store` interface from `data/store.ts` for a server and return it from `getStore`. Pages use only this interface. With several people, saving would also need version checks, so that two edits do not overwrite each other; the full-stack prototype shows how.
+- **Built-in AI:** `buildPrompt` and `interpret` already are the two halves around a model. An API call between them would replace the copying. The key must stay on a server.
+- **Members and permissions** cannot be added in the browser alone. They need a server that enforces them, as in the prototype's database rules.
+- **A changed data layout:** raise `VERSION` in `indexeddb.ts` and convert old data in `onupgradeneeded`, and do the same for the backup format.

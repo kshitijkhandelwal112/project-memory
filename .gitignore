@@ -1,18 +1,9 @@
 node_modules/
 dist/
-.tinbase/
-.wrangler/
-supabase/.temp/
-supabase/.branches/
-public/ocr/
+public/pdf/
 test-results/
 playwright-report/
 *.tsbuildinfo
-
-# Never commit real configuration
 .env
 .env.*
-!.env.example
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
+.DS_Store

@@ -1,105 +1,120 @@
 # Project Memory
 
-**WhatsApp is for communication. Project Memory is for retaining, organising and tracking what matters.**
+**Chats scroll away. Project Memory keeps what matters from them.**
 
-Groups decide things in chat, and then the chat scrolls away. Project Memory is a shared workspace that keeps them. Members add screenshots, notes and documents; AI works out what was decided, proposed or left open; the project leader approves; and the team has one searchable record, with a roadmap and tasks that follow from it.
+A personal app for keeping the discussions, decisions, files, roadmap and tasks of each of your projects in one place. It runs in your browser, stores everything on your device, and needs no account, server or API key.
 
-![The landing page: a group chat with the important lines highlighted, and the record made from them](docs/images/landing.png)
+![Overview of a project](docs/images/overview.png)
 
-| Review: nothing is official until the owner approves it | Roadmap: a timeline you can edit |
+| Roadmap | Reviewing Claude's answer |
 | --- | --- |
-| ![Review inbox](docs/images/review.png) | ![Roadmap](docs/images/roadmap.png) |
+| ![Roadmap with a timeline](docs/images/roadmap.png) | ![Review of suggestions from Claude](docs/images/claude-review.png) |
 
-| Overview | Assistant |
-| --- | --- |
-| ![Overview](docs/images/overview.png) | ![Assistant](docs/images/assistant.png) |
-
-*The pictures show an invented demo project in a local test instance.*
+*The pictures show an invented demo project.*
 
 ## What it does
 
-- **Projects without accounts.** Create a project, share its one Project Key, approve each person who asks to join. No email, no passwords.
-- **AI that suggests and never overwrites.** Submissions become proposals with quotes from the source. The owner approves, edits or rejects each change.
-- **Two kinds of memory.** The untouched originals in order of time, and the approved knowledge by topic, linked to each other and versioned.
-- **Roadmap, tasks, files, decisions, search, activity**, updating live in every open browser.
-- **Export everything**, including the original files, as one ZIP.
+- **Projects:** as many as you like, separate from each other.
+- **Memory:** discussions, decisions, ideas, technical notes, resources and open questions, by date or by topic. Each entry can name its source and have files attached.
+- **Files:** screenshots, PDFs, Word documents and anything else, kept unchanged. Images, PDFs, text files and the text of `.docx` files can be previewed.
+- **Roadmap:** phases and milestones on a timeline, with dates, status, progress and order.
+- **Tasks:** deadline, priority, status and milestone.
+- **Search:** across everything, including the text inside PDFs and documents, with filters for category and date (`Ctrl K` or `⌘ K`).
+- **Claude, by copy and paste:** see [below](#the-claude-workflow).
+- **Backup and restore:** one ZIP per project, with all original files.
 
-The full list, including what is *not* built yet, is in [docs/FEATURES.md](docs/FEATURES.md).
+## Run it
 
-## How it works
-
-```mermaid
-flowchart LR
-  subgraph Browser
-    UI["React app<br/>OCR and PDF text run here"]
-  end
-  subgraph Cloudflare["Cloudflare (one Worker)"]
-    Static["Static files"]
-    API["AI routes /api/ai"]
-    Model["Workers AI<br/>Gemma 4 26B"]
-  end
-  subgraph Supabase
-    Auth["Anonymous sessions"]
-    DB[("Postgres<br/>row level security")]
-    Files["Private file storage"]
-    Live["Realtime"]
-  end
-  Static --> UI
-  UI -->|read and write as this member| DB
-  UI --> Files
-  UI --> Auth
-  Live -->|"something changed"| UI
-  UI -->|session token + source ids| API
-  API -->|same session token| DB
-  API --> Model
-```
-
-The important design choice: **the database decides who may do what.** The browser and the Worker both act with the member's own session, so neither needs a secret database key, and a mistake in either cannot open another group's project. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains this step by step.
-
-## Run it on your computer
-
-You need [Node.js 22 or newer](https://nodejs.org). Docker is not needed.
+You need [Node.js 22 or newer](https://nodejs.org).
 
 ```bash
+git clone -b personal-mvp https://github.com/kshitijkhandelwal112/project-memory.git
+cd project-memory
 npm install
-npm run backend            # terminal 1: a local, Supabase-compatible backend
-cp .env.example .env.local # then set the two values to the ones "npm run backend" printed
-npm run dev                # terminal 2: http://localhost:5173
+npm start
 ```
 
-Everything except AI works now. For AI you need a Cloudflare account or a local model; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#ai-during-development).
+Open **http://localhost:5173**. Next time, `npm start` is enough. After the first visit the browser keeps a copy of the app, so it also opens without internet, and even when `npm start` is not running.
 
-## Put it online
+Always use the same browser and exactly this address. Browsers keep data per address, so `http://127.0.0.1:5173` or another browser would show an empty app.
 
-It runs on the free plans of Supabase and Cloudflare. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the steps (about 20 minutes, mostly creating two accounts). After that, every push to `main` that passes the tests is deployed automatically.
+## How your data is stored
 
-## Tests
+Everything is in **IndexedDB**, a database built into the browser, on your device only. The app sends nothing anywhere; the finished build even forbids the browser to contact other servers (see the Content Security Policy in `vite.config.ts`).
+
+That also means nobody can recover it for you. Your projects are gone if you:
+
+- clear the site data or browsing data (including "cookies and site data") for this address,
+- delete the browser profile, or lose or reset the device,
+- used a private window, which forgets everything when it closes.
+
+Safari can also delete the data of a website that you have not used for seven days of browsing. Use Chrome, Edge or Firefox if you can, or back up often.
+
+If the disk is full, the app says so and saves nothing, rather than half of something. **Backup and settings** shows how much space is used and lets you ask the browser to protect the data.
+
+## Back up and restore
+
+1. Open the project, go to **Backup and settings**, and choose **Download backup**.
+2. Keep the ZIP outside the browser, for example in a cloud drive.
+3. To restore, choose **Restore a backup** on the start page and pick the ZIP. This works in any browser, so it is also how you move to another computer.
+
+Restoring adds a separate project and never replaces one. Every original file is checked against its fingerprint (SHA-256); if one is damaged, the app names it and restores the rest. The app reminds you when a project has no backup, or when it has changed and the last backup is more than a week old.
+
+The ZIP contains `project.json` (all records), `files/` (your originals), and `memory.md` and `roadmap-and-tasks.md` for reading. It is not encrypted. Markdown and JSON can also be exported on their own.
+
+## The Claude workflow
+
+**There is no AI inside this app.** It writes a good prompt, you carry it to Claude, and it reads the answer you bring back. This works with an ordinary Claude subscription; no API key is involved.
+
+1. **Ask Claude → choose material**, for example a discussion you just added. You can also ask for a first structure of a new project, or a check of the roadmap.
+2. **Copy the prompt** and paste it into [Claude](https://claude.ai/new). It contains the project context, what is already recorded, and the material. If screenshots or other files without readable text belong to it, the app lists them so you can attach them in Claude.
+3. **Copy Claude's answer** (a block of JSON) and paste it into the app.
+4. **Review.** Each suggestion shows what would change, the words it is based on, and its source. Uncheck, edit, then save. Nothing is saved before that.
+
+The app checks what it can: a quote that is not in the material is flagged, existing records are not added twice unless you say so, and references to unknown records are left out. It cannot check whether Claude understood the discussion correctly. That is your part.
+
+When you paste a prompt into Claude, that text goes to Anthropic under the terms of your Claude account. Think about what other people wrote in your group chats before you share it.
+
+## Current limitations
+
+- One person, one browser. No sync between devices; move projects with a backup.
+- Backups are made by hand.
+- Text in screenshots is not read automatically. Claude can read them when you attach them, and you can type the text in under **Text for search**.
+- Old `.doc` files, slides and spreadsheets are stored and can be downloaded, but not previewed. PDF previews show the first 20 pages.
+- Files can be up to 100 MB each, because a backup is put together in memory.
+- Edited and deleted entries have no history and no undo.
+- Tested in Chromium. Firefox and Safari should work but have not been tested.
+
+## Postponed for later
+
+An earlier version of this project was a full web service. It is preserved, with its documentation and tests, on the branch [`full-stack-prototype`](https://github.com/kshitijkhandelwal112/project-memory/tree/full-stack-prototype). These features exist there and are not part of this version:
+
+- shared projects, members, project keys and approval by an owner
+- cloud database and file storage (Supabase), live updates
+- built-in AI through an API (Cloudflare Workers AI)
+- automatic text recognition in screenshots, change history
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how this version is built and where such features would plug in.
+
+## Put it online (optional)
+
+The app is a folder of static files, so any static host works. For GitHub Pages:
+
+1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. For a private repository this needs a paid GitHub plan; otherwise the repository has to be public.
+2. Under **Settings → Secrets and variables → Actions → Variables**, add `PUBLISH_PAGES` with the value `true`.
+3. If deployment is refused, allow the branch under **Settings → Environments → github-pages**.
+
+After that, every push to `personal-mvp` that passes the tests is published. Visitors get the empty app; your projects stay in your browser. The online address has its own storage, so move projects there with a backup.
+
+## For development
 
 ```bash
-npm test            # AI answer checking, provider errors
-npm run test:db     # isolation, permissions, approval, limits (needs a backend)
-npm run test:e2e    # several people in several browsers, from "create" to "export"
+npm run dev         # http://localhost:5174, with its own separate data
+npm run lint
+npm run typecheck
+npm test            # unit tests: prompt, answer, backup
+npx playwright install chromium   # once
+npm run test:e2e    # the whole workflow in a real browser
 ```
-
-GitHub Actions runs all of them against the real Supabase services on every push. Details: [docs/TESTING.md](docs/TESTING.md).
-
-## Where things are
-
-```
-src/            the web app (React, TypeScript, Tailwind)
-  pages/          one file per page
-  features/       parts used by several pages: record form, timeline, source view, search
-  data/           every read (project.ts) and every write (actions.ts)
-  lib/            text extraction, upload, export, Supabase client
-worker/         the Cloudflare Worker: AI routes and the provider layer
-shared/         types used by both
-supabase/       database migrations, numbered in reading order
-tests/          unit, database and browser tests
-docs/           architecture, deployment, security, testing, data ownership
-```
-
-## Documentation
-
-[Architecture](docs/ARCHITECTURE.md) · [Features and limitations](docs/FEATURES.md) · [Deployment](docs/DEPLOYMENT.md) · [Security](docs/SECURITY.md) · [Data ownership and backup](docs/DATA.md) · [Testing](docs/TESTING.md) · [Development checklist](docs/CHECKLIST.md)
 
 Built by Kshitij Khandelwal with Claude, for the Claude Builder Club at BITS Pilani. MIT licence.

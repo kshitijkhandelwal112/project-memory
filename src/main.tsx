@@ -1,21 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router'
+import { HashRouter } from 'react-router'
 import { App } from './App'
 import { ToastProvider } from './components/toast'
 import './styles.css'
 
-const client = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1 } } })
-
+// Addresses look like index.html#/p/123, so any plain file host can serve the app.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={client}>
-      <ToastProvider>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </ToastProvider>
-    </QueryClientProvider>
+    <ToastProvider>
+      <HashRouter>
+        <App />
+      </HashRouter>
+    </ToastProvider>
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('sw.js').catch((e) => console.warn('No offline copy:', e))
