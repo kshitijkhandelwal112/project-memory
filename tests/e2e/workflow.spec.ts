@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import JSZip from 'jszip'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { addEntry, chatScreenshot, docx, go, pdf } from './helpers'
+import { addEntry, APP, chatScreenshot, docx, go, pdf } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 let page: Page
@@ -23,7 +23,7 @@ test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext({ acceptDownloads: true })).newPage()
   page.on('pageerror', (e) => problems.push(e.message))
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
-  page.on('request', (r) => !/^(http:\/\/localhost:5173|data:|blob:)/.test(r.url()) && outside.push(r.url()))
+  page.on('request', (r) => ![APP, 'data:', 'blob:'].some((own) => r.url().startsWith(own)) && outside.push(r.url()))
 })
 test.afterAll(() => {
   expect(problems).toEqual([])
@@ -31,7 +31,7 @@ test.afterAll(() => {
 })
 
 test('1. create a project with context', async () => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByRole('link', { name: 'Create a project' }).click()
   await page.getByRole('button', { name: 'Create project' }).click()
   await expect(page.getByRole('alert')).toHaveText('Give the project a name.')
@@ -299,10 +299,10 @@ test('15. delete the project, then restore it completely', async () => {
 })
 
 test('16. restoring next to an existing project keeps both; a wrong file changes nothing', async () => {
-  await page.goto('/#/')
+  await page.goto('./#/')
   await page.getByLabel('Backup file').setInputFiles(backup)
   await expect(page.getByRole('heading', { level: 1, name: /^QEC Research \(restored / })).toBeVisible()
-  await page.goto('/#/')
+  await page.goto('./#/')
   await expect(page.getByRole('listitem')).toHaveCount(2)
   await page.getByLabel('Backup file').setInputFiles({ name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') })
   await expect(page.getByRole('alert')).toContainText('not a readable ZIP')

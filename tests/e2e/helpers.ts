@@ -1,6 +1,10 @@
 import type { Browser, Page } from '@playwright/test'
 import JSZip from 'jszip'
 
+/** Where the app under test is served: locally, or the published site. */
+export const APP = process.env.BASE_URL || 'http://localhost:5173/'
+export const ORIGIN = new URL(APP).origin
+
 export const go = (page: Page, name: string) => page.getByRole('navigation', { name: 'Project' }).getByRole('link', { name }).click()
 
 /** A chat like the ones people screenshot, as a real PNG. */
@@ -27,7 +31,7 @@ export async function docx(text: string): Promise<Buffer> {
   return zip.generateAsync({ type: 'nodebuffer' })
 }
 export async function createProject(page: Page, name: string, context = '') {
-  await page.goto('/#/new')
+  await page.goto('./#/new')
   await page.getByLabel('Name').fill(name)
   await page.getByLabel('Context').fill(context)
   await page.getByRole('button', { name: 'Create project' }).click()

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addEntry, createProject, go, pdf } from './helpers'
+import { addEntry, createProject, go, ORIGIN, pdf } from './helpers'
 
 test('projects are independent of each other', async ({ page }) => {
   await createProject(page, 'Alpha')
@@ -20,7 +20,7 @@ test('projects are independent of each other', async ({ page }) => {
 
 test('works without internet after the first visit, including PDF preview and backup', async ({ page, context, browser }) => {
   const file = await pdf(browser, '<p>Offline text</p>')
-  await page.goto('/')
+  await page.goto('./')
   // Wait until the offline copy is complete and in charge.
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.reload()
@@ -44,7 +44,7 @@ test('works without internet after the first visit, including PDF preview and ba
 test('a full disk: nothing is half saved, the text stays in the form', async ({ page, context }) => {
   // Set before the first write, because Chrome remembers the free space for a while.
   const cdp = await context.newCDPSession(page)
-  await cdp.send('Storage.overrideQuotaForOrigin', { origin: 'http://localhost:5173', quotaSize: 8_000_000 })
+  await cdp.send('Storage.overrideQuotaForOrigin', { origin: ORIGIN, quotaSize: 8_000_000 })
   await createProject(page, 'Full disk')
   await go(page, 'Memory')
   await page.getByRole('button', { name: 'Add entry' }).click()
@@ -54,7 +54,7 @@ test('a full disk: nothing is half saved, the text stays in the form', async ({ 
   await expect(page.getByRole('alert')).toContainText('no room left')
   await expect(page.getByLabel('Title')).toHaveValue('Too big')
   await expect(page.getByText('big.bin')).toBeVisible()
-  await cdp.send('Storage.overrideQuotaForOrigin', { origin: 'http://localhost:5173' })
+  await cdp.send('Storage.overrideQuotaForOrigin', { origin: ORIGIN })
   await page.getByRole('button', { name: 'Save' }).click() // the same form, once there is room
   await expect(page.getByRole('dialog')).toBeHidden()
   await go(page, 'Files')
@@ -77,7 +77,7 @@ test('two tabs show the same state, and a deleted project cannot be written to',
 
 test('says so when the browser has no storage', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(IDBFactory.prototype, 'open', { value: () => { throw new DOMException('no', 'SecurityError') } }))
-  await page.goto('/')
+  await page.goto('./')
   await expect(page.getByText('The browser blocked local storage.')).toBeVisible()
 })
 
