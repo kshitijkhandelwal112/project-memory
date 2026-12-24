@@ -2,28 +2,102 @@
 
 **Chats scroll away. Project Memory keeps what matters from them.**
 
-A personal app for keeping the discussions, decisions, files, roadmap and tasks of each of your projects in one place. It runs in your browser, stores everything on your device, and needs no account, server or API key.
+A local-first web app that keeps the discussions, decisions, files, roadmap and tasks of each of your projects in one place. It runs entirely in your browser, with no account, no server and no API key. Claude helps through copy and paste.
 
-![Overview of a project](docs/images/overview.png)
+**[Open the live demo](https://kshitijkhandelwal112.github.io/project-memory/)** and choose **Try the sample project**. *(Available once GitHub Pages is switched on, see [Publishing](#publishing).)*
 
-| Roadmap | Reviewing Claude's answer |
+![Dashboard of the sample project](docs/screenshots/01-dashboard.png)
+
+*All pictures are screenshots of the running app with its built-in sample project. The team, files and dates in it are invented.*
+
+## The problem
+
+Student projects are decided in group chats, calls and corridors. Two weeks later nobody remembers whether the group agreed on something or only talked about it, where the PDF went, or why the deadline moved. Task managers record *what* to do, but not *why*, and notes apps do not connect a decision to the conversation it came from.
+
+Project Memory keeps both together: every decision, task and milestone can point back to the discussion, screenshot or document behind it.
+
+## Two-minute tour
+
+1. On the start page, choose **Try the sample project**. It is added as a separate project, and never changes your own.
+2. Look at **Memory**, **Roadmap**, **Tasks** and **Files**. Press `Ctrl K` (`⌘ K` on a Mac) and search for `hostel`: it also finds text inside a PDF.
+3. Open **Ask Claude**, tick **Exam week changes the plan**, and look at the prompt.
+4. Paste the prompt into Claude, or choose **Fill in an example answer** to skip that step. Then **Read the answer**, review the suggestions, and save them.
+5. Open **Backup and settings** to download everything as a ZIP, or to delete the sample.
+
+## Features
+
+| | |
 | --- | --- |
-| ![Roadmap with a timeline](docs/images/roadmap.png) | ![Review of suggestions from Claude](docs/images/claude-review.png) |
+| **Projects** | As many as you like, independent of each other |
+| **Memory** | Discussions, decisions, ideas, technical notes, resources and open questions, by date or by topic, with sources and attached files |
+| **Files** | Screenshots, PDFs, documents and any other file, kept unchanged. Preview of images, PDFs, text files and the text of `.docx` files |
+| **Roadmap** | Phases and milestones on a timeline, with dates, status, progress and order |
+| **Tasks** | Deadline, priority, status and milestone |
+| **Search** | Everything, including text inside PDFs and documents, filtered by category and date |
+| **Claude workflow** | Writes a prompt with your project's context, then turns the answer into suggestions you review |
+| **Backup** | One ZIP per project with all originals, restorable in any browser, plus Markdown and JSON exports |
+| **Offline** | Opens and works without internet after the first visit |
 
-*The pictures show an invented demo project.*
+| Memory | Roadmap |
+| --- | --- |
+| ![Memory, sorted by date](docs/screenshots/02-memory.png) | ![Roadmap with a timeline](docs/screenshots/03-roadmap.png) |
+| **Tasks** | **Reviewing an answer** |
+| ![Tasks grouped by status](docs/screenshots/04-tasks.png) | ![Suggestions with quotes and sources](docs/screenshots/06-claude-review.png) |
 
-## What it does
+## The Claude workflow
 
-- **Projects:** as many as you like, separate from each other.
-- **Memory:** discussions, decisions, ideas, technical notes, resources and open questions, by date or by topic. Each entry can name its source and have files attached.
-- **Files:** screenshots, PDFs, Word documents and anything else, kept unchanged. Images, PDFs, text files and the text of `.docx` files can be previewed.
-- **Roadmap:** phases and milestones on a timeline, with dates, status, progress and order.
-- **Tasks:** deadline, priority, status and milestone.
-- **Search:** across everything, including the text inside PDFs and documents, with filters for category and date (`Ctrl K` or `⌘ K`).
-- **Claude, by copy and paste:** see [below](#the-claude-workflow).
-- **Backup and restore:** one ZIP per project, with all original files.
+**There is no AI inside this app, and it does not contact Claude.** It writes the prompt, you carry it to Claude, and it reads the answer you bring back. This works with an ordinary Claude account.
 
-## Run it
+```mermaid
+flowchart LR
+  A["Choose a discussion<br/>or document"] --> B["App writes a prompt<br/>with project context"]
+  B -->|you copy| C["Claude<br/>in your own account"]
+  C -->|you paste| D["App checks the answer<br/>and lists suggestions"]
+  D --> E["You edit, reject<br/>or save"]
+```
+
+![The prompt step](docs/screenshots/05-claude-prompt.png)
+
+- Screenshots and other files without readable text are listed, so you can attach them in Claude.
+- Each suggestion shows what would change, the words it is based on, and its source.
+- Quotes that are not in the material are flagged. Records that already exist are pointed out. References to unknown records are left out.
+- Nothing is saved until you press the button.
+
+The app cannot check whether Claude understood a discussion correctly. That is your part. And when you paste a prompt into Claude, that text goes to Anthropic under the terms of your account, so think about what other people wrote before you share it.
+
+## How it works
+
+**Local-first** means that your browser holds the only copy of the data, and the app works on that copy directly.
+
+| Part | Technology |
+| --- | --- |
+| Interface | React 19, TypeScript, Tailwind CSS 4, Radix UI |
+| Build | Vite |
+| Data and files | IndexedDB, the database built into every browser |
+| Offline | Service worker |
+| Reading files | PDF.js, Mammoth (`.docx`) |
+| Backup | JSZip, Zod for checking what is restored |
+| Tests | Vitest, Playwright, GitHub Actions |
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) follows one discussion through the code.
+
+### Where your data is
+
+Everything is in IndexedDB, on your device only. The app sends nothing anywhere: the finished build forbids the browser to contact other servers (Content Security Policy in `vite.config.ts`). Visitors of the public site cannot see each other's projects, and neither can its author.
+
+It also means that nobody can recover your data for you. Your projects are gone if you clear the site data for this address, delete the browser profile, lose the device, or used a private window. Safari can also delete the data of a site you have not used for seven days of browsing. If the disk is full, the app says so and saves nothing, rather than half of something.
+
+Browsers keep data per address. The public site and a copy on your computer therefore have separate projects; move them with a backup.
+
+### Back up and restore
+
+1. Open the project, go to **Backup and settings**, and choose **Download backup**.
+2. Keep the ZIP outside the browser, for example in a cloud drive.
+3. To restore, choose **Restore a backup** on the start page.
+
+Restoring always adds a separate project and never replaces one. Every original file is checked against its fingerprint (SHA-256); damaged ones are named, and the rest is restored. The app reminds you when a project has no backup, or an outdated one. The ZIP is not encrypted.
+
+## Run it yourself
 
 You need [Node.js 22 or newer](https://nodejs.org).
 
@@ -34,87 +108,49 @@ npm install
 npm start
 ```
 
-Open **http://localhost:5173**. Next time, `npm start` is enough. After the first visit the browser keeps a copy of the app, so it also opens without internet, and even when `npm start` is not running.
-
-Always use the same browser and exactly this address. Browsers keep data per address, so `http://127.0.0.1:5173` or another browser would show an empty app.
-
-## How your data is stored
-
-Everything is in **IndexedDB**, a database built into the browser, on your device only. The app sends nothing anywhere; the finished build even forbids the browser to contact other servers (see the Content Security Policy in `vite.config.ts`).
-
-That also means nobody can recover it for you. Your projects are gone if you:
-
-- clear the site data or browsing data (including "cookies and site data") for this address,
-- delete the browser profile, or lose or reset the device,
-- used a private window, which forgets everything when it closes.
-
-Safari can also delete the data of a website that you have not used for seven days of browsing. Use Chrome, Edge or Firefox if you can, or back up often.
-
-If the disk is full, the app says so and saves nothing, rather than half of something. **Backup and settings** shows how much space is used and lets you ask the browser to protect the data.
-
-## Back up and restore
-
-1. Open the project, go to **Backup and settings**, and choose **Download backup**.
-2. Keep the ZIP outside the browser, for example in a cloud drive.
-3. To restore, choose **Restore a backup** on the start page and pick the ZIP. This works in any browser, so it is also how you move to another computer.
-
-Restoring adds a separate project and never replaces one. Every original file is checked against its fingerprint (SHA-256); if one is damaged, the app names it and restores the rest. The app reminds you when a project has no backup, or when it has changed and the last backup is more than a week old.
-
-The ZIP contains `project.json` (all records), `files/` (your originals), and `memory.md` and `roadmap-and-tasks.md` for reading. It is not encrypted. Markdown and JSON can also be exported on their own.
-
-## The Claude workflow
-
-**There is no AI inside this app.** It writes a good prompt, you carry it to Claude, and it reads the answer you bring back. This works with an ordinary Claude subscription; no API key is involved.
-
-1. **Ask Claude → choose material**, for example a discussion you just added. You can also ask for a first structure of a new project, or a check of the roadmap.
-2. **Copy the prompt** and paste it into [Claude](https://claude.ai/new). It contains the project context, what is already recorded, and the material. If screenshots or other files without readable text belong to it, the app lists them so you can attach them in Claude.
-3. **Copy Claude's answer** (a block of JSON) and paste it into the app.
-4. **Review.** Each suggestion shows what would change, the words it is based on, and its source. Uncheck, edit, then save. Nothing is saved before that.
-
-The app checks what it can: a quote that is not in the material is flagged, existing records are not added twice unless you say so, and references to unknown records are left out. It cannot check whether Claude understood the discussion correctly. That is your part.
-
-When you paste a prompt into Claude, that text goes to Anthropic under the terms of your Claude account. Think about what other people wrote in your group chats before you share it.
-
-## Current limitations
-
-- One person, one browser. No sync between devices; move projects with a backup.
-- Backups are made by hand.
-- Text in screenshots is not read automatically. Claude can read them when you attach them, and you can type the text in under **Text for search**.
-- Old `.doc` files, slides and spreadsheets are stored and can be downloaded, but not previewed. PDF previews show the first 20 pages.
-- Files can be up to 100 MB each, because a backup is put together in memory.
-- Edited and deleted entries have no history and no undo.
-- Tested in Chromium. Firefox and Safari should work but have not been tested.
-
-## Postponed for later
-
-An earlier version of this project was a full web service. It is preserved, with its documentation and tests, on the branch [`full-stack-prototype`](https://github.com/kshitijkhandelwal112/project-memory/tree/full-stack-prototype). These features exist there and are not part of this version:
-
-- shared projects, members, project keys and approval by an owner
-- cloud database and file storage (Supabase), live updates
-- built-in AI through an API (Cloudflare Workers AI)
-- automatic text recognition in screenshots, change history
-
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how this version is built and where such features would plug in.
-
-## Put it online (optional)
-
-The app is a folder of static files, so any static host works. For GitHub Pages:
-
-1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. For a private repository this needs a paid GitHub plan; otherwise the repository has to be public.
-2. Under **Settings → Secrets and variables → Actions → Variables**, add `PUBLISH_PAGES` with the value `true`.
-3. If deployment is refused, allow the branch under **Settings → Environments → github-pages**.
-
-After that, every push to `personal-mvp` that passes the tests is published. Visitors get the empty app; your projects stay in your browser. The online address has its own storage, so move projects there with a backup.
-
-## For development
+Open **http://localhost:5173**, always in the same browser and at exactly this address.
 
 ```bash
-npm run dev         # http://localhost:5174, with its own separate data
+npm run dev         # for development: http://localhost:5174, with separate data
 npm run lint
 npm run typecheck
 npm test            # unit tests: prompt, answer, backup
 npx playwright install chromium   # once
-npm run test:e2e    # the whole workflow in a real browser
+npm run test:e2e    # browser tests: the whole workflow, sample project, offline, full disk
 ```
 
-Built by Kshitij Khandelwal with Claude, for the Claude Builder Club at BITS Pilani. MIT licence.
+## Limitations
+
+- **One person, one browser.** There is no synchronization between people or devices.
+- Backups are made by hand.
+- Text in screenshots is not read automatically. Claude can read them when you attach them, or you can type the text in.
+- Old `.doc` files, slides and spreadsheets are stored but not previewed. PDF previews show the first 20 pages.
+- Files can be up to 100 MB each.
+- Edited and deleted entries have no history and no undo.
+- Tested in Chromium. Firefox and Safari have not been tested.
+
+## The earlier version, and what could come next
+
+Project Memory began as a collaborative web service with shared projects, an owner who admits members, live updates and built-in AI. That prototype was never put online. Its code, documentation and tests are preserved on the branch [`full-stack-prototype`](https://github.com/kshitijkhandelwal112/project-memory/tree/full-stack-prototype). This version is deliberately smaller, so that one person can use it today without setting anything up.
+
+Possible next steps, **none of which exist in this version**:
+
+- shared projects and synchronization, based on the prototype
+- an optional built-in AI connection
+- text recognition for screenshots
+- a history of changes, with undo
+
+## Publishing
+
+The app is a folder of static files. `.github/workflows/test-and-publish.yml` tests every push to `personal-mvp`, publishes it to GitHub Pages, and then runs the browser tests again on the public address. Publishing starts once it is switched on:
+
+1. GitHub Pages needs a public repository, or a paid GitHub plan for a private one.
+2. **Settings → General → Default branch**: choose `personal-mvp`. By default, GitHub lets only the default branch publish.
+3. **Settings → Pages → Build and deployment → Source**: choose **GitHub Actions**.
+4. **Actions → Test and publish**: open the latest run and choose **Re-run all jobs**.
+
+If the publish job says the branch is not allowed to deploy, add `personal-mvp` under **Settings → Environments → github-pages → Deployment branches and tags**.
+
+---
+
+Built by Kshitij Khandelwal with Claude, for the Claude Builder Club at BITS Pilani. [MIT licence](LICENSE).

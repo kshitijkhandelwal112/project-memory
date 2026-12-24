@@ -56,6 +56,10 @@ An answer is text from outside, so nothing in it is trusted. Broken items are dr
 
 `sw.js` is a *service worker*, a script the browser runs between the page and the network. On the first visit it stores a copy of the app's files. Later it answers from that copy. The page itself is fetched from the server when possible, so updates arrive. Your projects have nothing to do with it; they are in IndexedDB.
 
+## The sample project
+
+`sample/sample.ts` builds an ordinary project out of invented records and saves it with `addProject`, the same function that restores a backup. It gets a new id, so it cannot touch other projects. The mark `sample: true` makes the app label it, and stops the backup reminder. Its two files are in `public/sample/`.
+
 ## Adding the postponed features later
 
 - **Cloud storage or sync:** implement the `Store` interface from `data/store.ts` for a server and return it from `getStore`. Pages use only this interface. With several people, saving would also need version checks, so that two edits do not overwrite each other; the full-stack prototype shows how.

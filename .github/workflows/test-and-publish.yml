@@ -31,22 +31,76 @@ jobs:
         if: failure()
         with: { name: playwright-report, path: playwright-report, retention-days: 7 }
 
-  # Off until you set the repository variable PUBLISH_PAGES to "true". See the README.
+  # Publishing starts by itself once Settings > Pages > Source is set to "GitHub Actions".
+  # Until then this job says so, and the two jobs below are skipped.
+  pages:
+    name: Is GitHub Pages switched on?
+    needs: test
+    if: github.ref == 'refs/heads/personal-mvp' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { pages: read }
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || true)
+          if [ "$type" = workflow ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not published. To publish, set Settings > Pages > Source to GitHub Actions, then run this workflow again."
+          fi
+
   publish:
     name: Publish to GitHub Pages
-    needs: test
-    if: vars.PUBLISH_PAGES == 'true' && github.ref == 'refs/heads/personal-mvp' && github.event_name != 'pull_request'
+    needs: pages
+    if: needs.pages.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: read, pages: write, id-token: write }
     environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    outputs:
+      url: ${{ steps.deploy.outputs.page_url }}
+      build: ${{ steps.build.outputs.sum }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm run build
+      - id: build
+        run: |
+          npm run build
+          echo "sum=$(sha256sum dist/sw.js | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # The same browser tests again, this time against the real public address.
+  test-live:
+    name: Browser tests on the published site
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE_URL: ${{ needs.publish.outputs.url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Wait until the new version is online
+        run: |
+          for i in $(seq 1 40); do
+            sum=$(curl -fsSL "${BASE_URL}sw.js" | sha256sum | cut -d' ' -f1) || true
+            [ "$sum" = "${{ needs.publish.outputs.build }}" ] && exit 0
+            sleep 15
+          done
+          echo "::error::The new version did not appear at $BASE_URL"; exit 1
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with: { name: playwright-report-live, path: playwright-report, retention-days: 7 }
