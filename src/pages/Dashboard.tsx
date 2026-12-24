@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Button, ButtonLink, PageHeader, Sheet } from '../components/ui'
+import { Button, ButtonLink, Notice, PageHeader, Sheet } from '../components/ui'
 import { saveProject } from '../data/actions'
 import { useAction, useProject } from '../data/hooks'
 import { CATEGORY_ENTRY } from '../data/types'
@@ -34,6 +34,11 @@ export function DashboardPage() {
     <>
       <PageHeader title={project.name} actions={<><ButtonLink to={`${base}/claude`}>Ask Claude</ButtonLink><Button look="primary" onClick={() => setOpen('entry')}>Add entry</Button></>}>{project.description}</PageHeader>
 
+      {project.sample && (
+        <div className="mb-4"><Notice>
+          <strong>This is sample data.</strong> The team, the files and the plan are invented. Change anything you like, and try <Link className="font-semibold text-pen underline underline-offset-3" to={`${base}/claude`}>Ask Claude</Link>. You can delete the project under <Link className="font-semibold text-pen underline underline-offset-3" to={`${base}/settings`}>Backup and settings</Link>.
+        </Notice></div>
+      )}
       {hasContent && backupIsDue(project) && (
         <section aria-label="Backup reminder" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-marker-soft px-5 py-3.5">
           <p className="min-w-0 basis-72 grow"><strong>{backupState(project) === 'never' ? 'This project has no backup yet.' : `The last backup is from ${ago(project.last_backup_at!)}, and the project has changed.`}</strong> It exists only in this browser. Clearing the browser's data would delete it.</p>

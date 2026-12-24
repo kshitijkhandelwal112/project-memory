@@ -18,7 +18,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const row = { id: z.string().min(1), created_at: z.string(), updated_at: z.string() }
 const ids = z.array(z.string())
 const backupSchema = z.object({
-  project: z.object({ ...row, name: z.string(), description: z.string(), context: z.string() }),
+  project: z.object({ ...row, name: z.string(), description: z.string(), context: z.string(), sample: z.boolean().optional() }),
   entries: z.array(z.object({ ...row, category: keys(CATEGORIES), title: z.string(), body: z.string(), date, source: z.string(), file_ids: ids, source_ids: ids, resolved: z.boolean() })),
   files: z.array(z.object({
     ...row, name: z.string(), type: z.string(), size: z.number(), description: z.string(), text: z.string(),

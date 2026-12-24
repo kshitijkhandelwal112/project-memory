@@ -13,6 +13,7 @@ import { EntryDialog } from '../features/entries'
 import { DownloadButton } from '../features/files'
 import { SuggestionLine } from '../features/suggestions'
 import { day, plural, size } from '../lib/format'
+import { sampleAnswer } from '../sample/sample'
 
 const KINDS: [PromptKind, string][] = [['material', 'New material'], ['start', 'First structure'], ['roadmap', 'Roadmap check']]
 const ABOUT: Record<PromptKind, string> = {
@@ -89,7 +90,11 @@ export function ClaudePage() {
         <Step number={3} title="Paste Claude's answer">
           <Textarea aria-label="Claude's answer" rows={6} placeholder="Paste the whole answer here, including the { } block" value={pasted} onChange={(e) => paste(e.target.value)} />
           {problem && <Notice tone="error">{problem}</Notice>}
-          <Button look={answer ? 'plain' : 'primary'} disabled={!pasted.trim()} onClick={read}>Read the answer</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button look={answer ? 'plain' : 'primary'} disabled={!pasted.trim()} onClick={read}>Read the answer</Button>
+            {project.sample && <Button onClick={() => paste(sampleAnswer(data))}>Fill in an example answer</Button>}
+          </div>
+          {project.sample && <p className="text-sm text-muted">The example answer was written by hand for this sample. It shows the next step without a trip to Claude.</p>}
         </Step>
 
         {answer && <Review key={answer.suggestions.map((s) => s.id).join()} answer={answer} onSaved={(n) => { setAnswer(undefined); paste(''); setSaved(n); setChosen([]) }} />}

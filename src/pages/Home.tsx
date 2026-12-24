@@ -1,12 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { unpack } from '../backup/backup'
-import { Button, ButtonLink, Dialog, Empty, Loading, Notice, Sheet } from '../components/ui'
+import { Badge, Button, ButtonLink, Dialog, Empty, Loading, Notice, Sheet } from '../components/ui'
 import { askToKeepData } from '../data/actions'
 import { useAction, useStored } from '../data/hooks'
 import { getStore } from '../data/store'
 import { BackupStatus } from '../features/backup'
 import { ago, day, today } from '../lib/format'
+import { openSample } from '../sample/sample'
 
 export const ICON = `${import.meta.env.BASE_URL}icon.svg`
 
@@ -28,14 +29,14 @@ export function HomePage() {
     <PlainPage>
       <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl">Your projects</h1>
-        <div className="flex flex-wrap gap-2"><RestoreButton /><ButtonLink to="/new" look="primary">New project</ButtonLink></div>
+        <div className="flex flex-wrap gap-2">{!projects.some((p) => p.sample) && <SampleButton />}<RestoreButton /><ButtonLink to="/new" look="primary">New project</ButtonLink></div>
       </div>
       <Sheet>
         <ul className="divide-y">
           {projects.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4 sm:px-6">
               <Link to={`/p/${p.id}`} className="group min-w-0 grow basis-72">
-                <span className="block font-display text-lg font-semibold group-hover:text-pen">{p.name}</span>
+                <span className="block font-display text-lg font-semibold group-hover:text-pen">{p.name}{p.sample && <span className="ml-2 align-middle font-sans"><Badge tone="marker">Sample data</Badge></span>}</span>
                 {p.description && <span className="block truncate text-muted">{p.description}</span>}
               </Link>
               <span className="text-sm text-muted">Changed {ago(p.updated_at)}<BackupStatus project={p} /></span>
@@ -59,9 +60,10 @@ function Welcome() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink to="/new" look="primary">Create a project</ButtonLink>
+            <SampleButton />
             <RestoreButton />
           </div>
-          <p className="mt-4 text-muted">No account and no server. Nothing you add is sent anywhere.</p>
+          <p className="mt-4 max-w-lg text-muted">No account and no server. Nothing you add is sent anywhere. The sample project is invented, and you can delete it any time.</p>
         </div>
         <ChatToRecord />
       </section>
@@ -81,6 +83,13 @@ function Welcome() {
 const Row = ({ term, children }: { term: string; children: ReactNode }) => (
   <div className="grid gap-1 py-4 sm:grid-cols-[15rem_1fr] sm:gap-6"><dt className="font-semibold">{term}</dt><dd className="text-muted">{children}</dd></div>
 )
+
+/** Adds the invented example next to your own projects, or opens it if it is already there. */
+function SampleButton() {
+  const navigate = useNavigate()
+  const open = useAction(async () => navigate(`/p/${await openSample()}`))
+  return <Button busy={open.busy} onClick={() => open.start()}>Try the sample project</Button>
+}
 
 export function RestoreButton() {
   const picker = useRef<HTMLInputElement>(null)

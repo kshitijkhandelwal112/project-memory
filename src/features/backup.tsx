@@ -11,7 +11,7 @@ const DAY = 86_400_000
 export type BackupState = 'never' | 'changed' | 'current'
 export const backupState = (p: Project): BackupState => (!p.last_backup_at ? 'never' : p.updated_at > p.last_backup_at ? 'changed' : 'current')
 /** Worth a visible reminder: never backed up, or unsaved changes for a week. */
-export const backupIsDue = (p: Project) => backupState(p) === 'never' || (backupState(p) === 'changed' && Date.now() - Date.parse(p.last_backup_at!) > 7 * DAY)
+export const backupIsDue = (p: Project) => !p.sample && (backupState(p) === 'never' || (backupState(p) === 'changed' && Date.now() - Date.parse(p.last_backup_at!) > 7 * DAY))
 
 export const BackupStatus = ({ project }: { project: Project }) => (
   <span className={backupIsDue(project) ? 'block font-semibold text-ink' : 'block'}>

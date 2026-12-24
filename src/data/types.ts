@@ -30,6 +30,8 @@ export interface Project {
   /** Moves forward with every change inside the project, so we know if a backup is out of date. */
   updated_at: string
   last_backup_at: string | null
+  /** Only the invented example project has this mark. */
+  sample?: boolean
 }
 
 /** What all records inside a project have in common. */

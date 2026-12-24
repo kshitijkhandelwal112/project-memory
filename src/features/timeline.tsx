@@ -55,7 +55,7 @@ export function Timeline({ phases, milestones, onOpen }: { phases: Phase[]; mile
         <div className="sticky left-0 z-20 border-r bg-paper">
           {groups.map(({ phase, items }) => (
             <div key={phase?.id ?? 'none'} className="border-b pb-2 last:border-0">
-              <p className="flex h-9 items-center truncate px-3 font-display font-semibold sm:px-5" title={phase?.title}>{phase?.title ?? 'Without a phase'}</p>
+              <p className="h-9 truncate px-3 leading-9 font-display font-semibold sm:px-5" title={phase?.title}>{phase?.title ?? 'Without a phase'}</p>
               {items.map((m) => (
                 <button key={m.id} type="button" onClick={() => onOpen(m)} title={m.title} className="flex h-8 w-full items-center gap-2 px-3 text-left text-[0.9375rem] hover:text-pen sm:px-5">
                   <Diamond value={condition(m)} className="shrink-0" /><span className="truncate">{m.title}</span>

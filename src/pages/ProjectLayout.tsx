@@ -60,8 +60,7 @@ function Frame() {
         </button>
         <Navigation />
         <Link to={`/p/${project.id}/settings`} className="mt-auto block border-t px-5 py-4 text-sm text-muted hover:text-ink">
-          Stored only in this browser
-          <BackupStatus project={project} />
+          {project.sample ? <><span className="block font-semibold text-ink">Sample data</span>Invented, safe to change or delete</> : <>Stored only in this browser<BackupStatus project={project} /></>}
         </Link>
       </aside>
       <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 sm:px-8 sm:py-9"><Outlet /></main>
